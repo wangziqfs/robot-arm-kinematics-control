@@ -1,0 +1,71 @@
+<mujoco model="arm scene">
+  <compiler angle="radian" meshdir="./meshes/"/>
+
+  <option timestep="0.005"/>
+
+  <visual>
+    <global azimuth="120" elevation="-20"/>
+    <headlight diffuse="0.6 0.6 0.6" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+  </visual>
+
+  <statistic extent="0.8" center="0.3 0 0.4"/>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+    <mesh name="base_link" content_type="model/stl" file="base_link.STL"/>
+    <mesh name="link1" content_type="model/stl" file="link1.STL"/>
+    <mesh name="link2" content_type="model/stl" file="link2.STL"/>
+    <mesh name="link3" content_type="model/stl" file="link3.STL"/>
+    <mesh name="link4" content_type="model/stl" file="link4.STL"/>
+    <mesh name="link5" content_type="model/stl" file="link5.STL"/>
+    <mesh name="link6" content_type="model/stl" file="link6.STL"/>
+  </asset>
+
+  <worldbody>
+    <geom type="mesh" rgba="0.792157 0.819608 0.929412 1" mesh="base_link"/>
+    <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
+    <site name="marker" pos="5 5 5" size="0.02" rgba="1 0 0 1"/>
+    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+    <body name="link1" pos="0 0 0.052">
+      <inertial pos="-0.000176001 -0.00402777 0.0361301" quat="0.694999 -0.130026 0.137568 0.693646" mass="0.36527" diaginertia="0.000267838 0.000173005 0.000160863"/>
+      <joint name="joint1" pos="0 0 0" axis="0 0 1" range="-1.48 1.48" actuatorfrcrange="-100 100" armature="0.01" damping="0.5"/>
+      <geom type="mesh" rgba="0.792157 0.819608 0.929412 1" mesh="link1"/>
+      <body name="link2" pos="0 0 0.048" quat="0.707105 -0.707108 0 0">
+        <inertial pos="6.20073e-06 -0.0679962 0.0389796" quat="0.500197 0.499527 -0.499731 0.500543" mass="0.979007" diaginertia="0.00378633 0.0036144 0.000279705"/>
+        <joint name="joint2" pos="0 0 0" axis="0 0 1" range="-1.57 1.57" actuatorfrcrange="-50 50" armature="0.01" damping="0.5"/>
+        <geom type="mesh" rgba="0.792157 0.819608 0.929412 1" mesh="link2"/>
+        <body name="link3" pos="0 -0.15 0" quat="-3.67321e-06 1 0 0">
+          <inertial pos="-7.97205e-05 0.0704759 -0.00896745" quat="0.499678 0.500331 -0.500171 0.499819" mass="0.814212" diaginertia="0.00290583 0.00275372 0.000221201"/>
+          <joint name="joint3" pos="0 0 0" axis="0 0 1" range="-2.62 2.62" actuatorfrcrange="-50 50" armature="0.01" damping="0.5"/>
+          <geom type="mesh" rgba="0.792157 0.819608 0.929412 1" mesh="link3"/>
+          <body name="link4" pos="0 0.15 0" quat="-3.67321e-06 1 0 0">
+            <inertial pos="0.00019874 -0.00902409 0.0456761" quat="0.683565 0.180734 -0.180682 0.683687" mass="0.282882" diaginertia="0.000157676 0.000124148 8.25843e-05"/>
+            <joint name="joint4" pos="0 0 0" axis="0 0 1" range="-2.48 2.48" actuatorfrcrange="-50 50" armature="0.01" damping="0.3"/>
+            <geom type="mesh" rgba="0.792157 0.819608 0.929412 1" mesh="link4"/>
+            <body name="link5" pos="0 0 0.05805" quat="-2.59734e-06 2.59735e-06 -0.707108 0.707105">
+              <inertial pos="-0.000131369 0.0169188 0.0682955" quat="0.680477 -0.192098 0.19209 0.680552" mass="0.427988" diaginertia="0.000312851 0.000261213 0.000142373"/>
+              <joint name="joint5" pos="0 0 0" axis="0 0 1" range="-3.14 3.14" actuatorfrcrange="-50 50" armature="0.01" damping="0.3"/>
+              <geom type="mesh" rgba="0.792157 0.819608 0.929412 1" mesh="link5"/>
+              <body name="link6" pos="0 0.042 0.08" quat="-2.59734e-06 -2.59735e-06 0.707108 0.707105">
+                <inertial pos="3.01654e-05 0.000696199 0.042632" quat="0.705978 0.0418137 -0.0472168 0.70542" mass="0.104827" diaginertia="0.000894925 0.000535853 0.000444452"/>
+                <joint name="joint6" pos="0 0 0" axis="0 0 1" range="-3.14 3.14" actuatorfrcrange="-50 50" armature="0.01" damping="0.2"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general name="pos_joint1" joint="joint1" ctrlrange="-1.48 1.48" biastype="affine" gainprm="80000" biasprm="0 -80000 -100"/>
+    <general name="pos_joint2" joint="joint2" ctrlrange="-1.57 1.57" biastype="affine" gainprm="4000" biasprm="0 -4000 -100"/>
+    <general name="pos_joint3" joint="joint3" ctrlrange="-2.62 2.62" biastype="affine" gainprm="4000" biasprm="0 -4000 -100"/>
+    <general name="pos_joint4" joint="joint4" ctrlrange="-2.48 2.48" biastype="affine" gainprm="800" biasprm="0 -800 -30"/>
+    <general name="pos_joint5" joint="joint5" ctrlrange="-3.14 3.14" biastype="affine" gainprm="800" biasprm="0 -800 -30"/>
+    <general name="pos_joint6" joint="joint6" ctrlrange="-3.14 3.14" biastype="affine" gainprm="100" biasprm="0 -100 -5"/>
+  </actuator>
+</mujoco>
