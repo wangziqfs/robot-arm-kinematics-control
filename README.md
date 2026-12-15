@@ -1,78 +1,41 @@
-# 6-DoF 机械臂运动学、轨迹规划与控制仿真
+# 六自由度机械臂运动学、轨迹规划与控制
 
-基于 **Python + Robotics Toolbox (roboticstoolbox-python) + MuJoCo** 的六自由度机械臂课程实验合集，覆盖运动学建模与验证、关节/笛卡尔空间轨迹规划、以及 PD 位置控制与阻抗控制对比。
+我用 Robotics Toolbox 与 MuJoCo 交叉验证运动学，比较轨迹插值方法，再在关节空间考察控制增益对跟踪误差与峰值力矩的影响。
 
-## 项目内容
+## 增益调高，误差和力矩怎样变化？
 
-### HW1：运动建模与仿真基础
+在同一条关节参考轨迹下，PUMA560 计算力矩 PD 仿真得到下表。对比低、高两组，关节角均方根误差降低 **45.9%**，最大力矩增加 **1.146 N·m**。三组最大关节误差均为 0.403515 rad，说明均方根误差的改善不能代表瞬时最大偏差也减小。
 
-| 文件 | 说明 |
-| --- | --- |
-| `hw1曲凡舒23211162/environment_test.py` | Robotics Toolbox 与 MuJoCo 环境搭建与建模测试、PUMA560 D-H 参数 |
-| `hw1曲凡舒23211162/HW-曲凡舒-23211162-运动建模与仿真报告last.docx` | 运动建模与仿真报告 |
-| `hw1曲凡舒23211162/*.mp4` | 仿真演示视频 |
+| 增益组 | Kp | Kd | RMSE（rad） | 最大力矩（N·m） |
+| --- | ---: | ---: | ---: | ---: |
+| 低 | 50 | 10 | 0.099716 | 52.667 |
+| 中 | 200 | 30 | 0.071074 | 53.035 |
+| 高 | 500 | 50 | 0.053904 | 53.813 |
 
-### 实验一：机械臂运动学（正/逆运动学与微分运动学）
+数据来自[实验三报告](曲凡舒23211162实验三/实验3_23211162曲凡舒.docx)中的仿真记录。数值仅适用于该模型与参考轨迹，不能直接外推到真机。
 
-| 文件 | 说明 |
-| --- | --- |
-| `曲凡舒23211162-实验一/experiment1_kinematics_complete_updated.py` | 主程序：正运动学验证、逆运动学求解、雅可比矩阵与微分运动学、矩形轨迹跟踪 |
-| `曲凡舒23211162-实验一/机械臂模型及测试代码 - 副本/level1_Kinematics.py`、`level2_Kinematics.py` | 分阶段运动学实验脚本 |
-| `曲凡舒23211162-实验一/机械臂模型及测试代码 - 副本/mjmodel.xml` | 六自由度机械臂 MuJoCo 模型 |
-| `曲凡舒23211162-实验一/曲凡舒-23211162-实验1_机器臂运动学.docx` | 实验报告 |
-| `曲凡舒23211162-实验一/实验一演示.mp4` | 演示视频 |
+## 从模型到控制
 
-主要内容：
-- 用 D-H 参数在 Robotics Toolbox 中建立 6-DoF 机械臂模型，并与 MuJoCo 模型交叉验证正运动学结果
-- 逆运动学求解（解析/数值多解）与位置误差检查
-- 雅可比矩阵计算、末端线速度/角速度分析
-- 连续轨迹逆解与 MuJoCo 仿真
+| 问题 | 方法 | 实验入口 |
+| --- | --- | --- |
+| 建模是否正确？ | 用 D-H 参数建模，核对正运动学结果，检查逆解位置误差及雅可比矩阵 | [运动学脚本](曲凡舒23211162-实验一/experiment1_kinematics_complete_updated.py) · [演示](曲凡舒23211162-实验一/实验一演示.mp4) |
+| 如何生成平滑轨迹？ | 比较线性、三次、五次及抛物线过渡插值的速度与加速度 | [关节空间](23211162-曲凡舒-实验2轨迹规划推导与仿真/task1_joint_space_complete.py) · [笛卡尔空间](23211162-曲凡舒-实验2轨迹规划推导与仿真/task2_cartesian_complete.py) |
+| 如何处理实机关节限位？ | 将直线、圆弧等末端路径映射至关节空间，检查限位及安全余量 | [限位检查](23211162-曲凡舒-实验2轨迹规划推导与仿真/cartesian_space_planning_real_safe.py) · [方形轨迹演示](23211162-曲凡舒-实验2轨迹规划推导与仿真/轨迹插值方形运动.mp4) |
+| 控制器如何响应偏差？ | 观察关节误差、控制力矩以及受扰后的末端响应 | [PD](曲凡舒23211162实验三/PD_Control_demo_original.py) · [阻抗控制](曲凡舒23211162实验三/ImpedanceController_original.py) |
 
-### 实验二：轨迹规划（关节空间与笛卡尔空间）
+## 如何阅读和运行
 
-| 文件 | 说明 |
-| --- | --- |
-| `23211162-曲凡舒-实验2轨迹规划推导与仿真/task1_joint_space_complete.py` | 关节空间插值：线性、三次多项式、五次多项式、LSPB 抛物线过渡 |
-| `23211162-曲凡舒-实验2轨迹规划推导与仿真/task2_cartesian_complete.py` | 笛卡尔空间插值：直线、LSPB 直线、SE3 位姿、两点/三点圆弧插值 |
-| `23211162-曲凡舒-实验2轨迹规划推导与仿真/joint_space_planning.py`、`cartesian_space_planning_real_safe.py` | 轨迹规划脚本（含实物关节限位与安全裕度约束） |
-| `23211162-曲凡舒-实验2轨迹规划推导与仿真/mujoco_xml/` | 位置/速度/力矩驱动的 MuJoCo 模型与场景 |
-| `23211162-曲凡舒-实验2轨迹规划推导与仿真/曲凡舒23211162实验2_机器臂轨迹规划建模与仿真实验报告.docx` | 实验报告 |
-| `23211162-曲凡舒-实验2轨迹规划推导与仿真/*.mp4` | 插值轨迹仿真视频 |
-
-主要内容：
-- 定义矩形路径顶点，通过逆运动学得到关节角，对每段分别使用线性/三次/五次多项式/LSPB 插值
-- 对比不同插值方法的末端路径、速度与加速度特性
-- 笛卡尔空间直线与圆弧轨迹生成、SE3 位姿插值，并转换到关节空间在 MuJoCo 中仿真
-
-### 实验三：PD 位置控制与阻抗控制
-
-| 文件 | 说明 |
-| --- | --- |
-| `曲凡舒23211162实验三/PD_Control_demo_original.py` | PUMA560 关节空间计算力矩 PD 控制（轨迹跟踪） |
-| `曲凡舒23211162实验三/ImpedanceController_original.py` | 基于 MuJoCo 的 6-DoF 机械臂笛卡尔空间阻抗控制 |
-| `曲凡舒23211162实验三/compare_pd_impedance.py` | PD 位置控制 vs 阻抗控制的定量对比脚本（位置误差、力矩幅值、稳态误差、调节时间等） |
-| `曲凡舒23211162实验三/实验3_23211162曲凡舒.docx` | 实验报告 |
-| `曲凡舒23211162实验三/机器人实验三.mp4` | 演示视频 |
-
-运行对比实验：
+从仓库根目录进入 Python 虚拟环境，安装依赖后可先查看关节空间 PD 实验。绘图需要图形环境。
 
 ```bash
-python compare_pd_impedance.py
-python compare_pd_impedance.py --duration 6 --offset 0.08
+python -m pip install numpy matplotlib spatialmath-python roboticstoolbox-python mujoco
+python */PD_Control_demo_original.py
 ```
 
-## 环境依赖
+上例使用 Bash 的路径展开。终端若不支持通配符，直接指定实验三目录中的脚本。
 
-- Python 3.9+
-- `numpy`、`matplotlib`、`spatialmath`
-- `roboticstoolbox-python`
-- `mujoco`（包含 `mujoco.viewer`）
+**模型路径。** [场景与网格目录](23211162-曲凡舒-实验2轨迹规划推导与仿真/mujoco_xml)位于实验二。阻抗程序默认读取相对于工作目录的 `./mujoco_xml/scene_torque.xml`，应从包含该目录的位置启动，并保持 meshes 目录结构。
 
-```bash
-pip install numpy matplotlib spatialmath roboticstoolbox-python mujoco
-```
+**对比脚本的依赖。** [compare_pd_impedance.py](曲凡舒23211162实验三/compare_pd_impedance.py) 使用 `ImpedanceController` 模块中的 `ImpedancePreset`、`build_presets` 和 `normalize_quat` 等接口。当前仓库的 `ImpedanceController_original.py` 接口不同，单独改名不能补齐依赖。上表依据独立的 PD 增益实验，未使用该对比脚本重新生成。
 
-## 说明
-
-- 仓库未包含本地虚拟环境 `.venv/` 及 MuJoCo 编译产物 `*.mjb`，均可由源码与 `mjmodel.xml` 重新生成。
-- 实验二脚本使用其目录下的 `mujoco_xml/` 模型，运行时请保持目录结构一致；实验三的 `compare_pd_impedance.py` 默认相对当前目录读取 `./mujoco_xml/scene_torque.xml`，可通过 `--model` 参数指定模型路径。
+[建模基础](hw1曲凡舒23211162) · [运动学](曲凡舒23211162-实验一) · [轨迹规划](23211162-曲凡舒-实验2轨迹规划推导与仿真) · [动力学与控制](曲凡舒23211162实验三)
