@@ -12,30 +12,50 @@
 | 中 | 200 | 30 | 0.071074 | 53.035 |
 | 高 | 500 | 50 | 0.053904 | 53.813 |
 
-数据来自[实验三报告](曲凡舒23211162实验三/实验3_23211162曲凡舒.docx)中的仿真记录。数值仅适用于该模型与参考轨迹，不能直接外推到真机。
+数值摘自实验三课程报告。报告中的 PD 脚本版本和仓库中的 `PD_Control_demo_original.py` 不同。上表供核对报告，尚未通过当前脚本逐值复现。
 
 ## 从模型到控制
 
-| 问题 | 方法 | 实验入口 |
+| 实验 | 代码入口 | 核对内容 |
 | --- | --- | --- |
-| 建模是否正确？ | 用 D-H 参数建模，核对正运动学结果，检查逆解位置误差及雅可比矩阵 | [运动学脚本](曲凡舒23211162-实验一/experiment1_kinematics_complete_updated.py) · [演示](曲凡舒23211162-实验一/实验一演示.mp4) |
-| 如何生成平滑轨迹？ | 比较线性、三次、五次及抛物线过渡插值的速度与加速度 | [关节空间](23211162-曲凡舒-实验2轨迹规划推导与仿真/task1_joint_space_complete.py) · [笛卡尔空间](23211162-曲凡舒-实验2轨迹规划推导与仿真/task2_cartesian_complete.py) |
-| 如何处理实机关节限位？ | 将直线、圆弧等末端路径映射至关节空间，检查限位及安全余量 | [限位检查](23211162-曲凡舒-实验2轨迹规划推导与仿真/cartesian_space_planning_real_safe.py) · [方形轨迹演示](23211162-曲凡舒-实验2轨迹规划推导与仿真/轨迹插值方形运动.mp4) |
-| 控制器如何响应偏差？ | 观察关节误差、控制力矩以及受扰后的末端响应 | [PD](曲凡舒23211162实验三/PD_Control_demo_original.py) · [阻抗控制](曲凡舒23211162实验三/ImpedanceController_original.py) |
+| 运动学 | `experiment1_kinematics_complete_updated.py` | D-H 参数、正逆解位置误差与雅可比矩阵 |
+| 末端路径 | `task2_cartesian_complete.py` | 插值后的关节速度与加速度是否连续 |
+| 限位 | `cartesian_space_planning_real_safe.py` | 关节角与限位的余量。规划 CSV 不代表实机回读 |
+| 动力学 | `ImpedanceController_original.py` | 末端误差、关节力矩与受扰响应 |
 
-## 如何阅读和运行
+## 无窗口运行 100 步
 
-从仓库根目录进入 Python 虚拟环境，安装依赖后可先查看关节空间 PD 实验。绘图需要图形环境。
+使用 Python 3.12 和完整仓库副本，在根目录执行 `python -m pip install numpy matplotlib mujoco==3.3.7`。将下列代码另存为 `check_arm.py`，运行 `python check_arm.py`。它从实验二读取场景及 STL 网格，从实验三导入原始控制器，保持初始末端位姿。
 
-```bash
-python -m pip install numpy matplotlib spatialmath-python roboticstoolbox-python mujoco
-python */PD_Control_demo_original.py
+```python
+from pathlib import Path
+from contextlib import chdir
+import sys
+import numpy as np
+import mujoco
+
+root = Path.cwd()
+module, = root.rglob("ImpedanceController_original.py")
+scene, = root.rglob("scene_torque.xml")
+sys.path.insert(0, str(module.parent))
+from ImpedanceController_original import MujocoArmSim
+
+with chdir(scene.parent):
+    arm = MujocoArmSim(scene.name)
+arm.data.qpos[:] = np.deg2rad([15, -25, -70, 0, -70, 60])
+mujoco.mj_forward(arm.model, arm.data)
+pos, quat = arm.get_ee_pose()
+arm.set_target_ee_pos(np.r_[pos, quat])
+for _ in range(100):
+    arm.step_impedance()
+    mujoco.mj_forward(arm.model, arm.data)
+assert np.isfinite(arm.data.qpos).all()
+assert abs(arm.data.time - 0.1) < 1e-6
+print(arm.model.nv, round(arm.data.time, 3))
 ```
 
-上例使用 Bash 的路径展开。终端若不支持通配符，直接指定实验三目录中的脚本。
+预期打印 `6 0.1`，表示六个自由度、累计仿真 0.1 秒。此检查仅验证模型加载和阻抗控制接口。若同名文件有多个副本，请指定对应的场景与模块路径。
 
-**模型路径。** [场景与网格目录](23211162-曲凡舒-实验2轨迹规划推导与仿真/mujoco_xml)位于实验二。阻抗程序默认读取相对于工作目录的 `./mujoco_xml/scene_torque.xml`，应从包含该目录的位置启动，并保持 meshes 目录结构。
+## 对比程序的限制
 
-**对比脚本的依赖。** [compare_pd_impedance.py](曲凡舒23211162实验三/compare_pd_impedance.py) 使用 `ImpedanceController` 模块中的 `ImpedancePreset`、`build_presets` 和 `normalize_quat` 等接口。当前仓库的 `ImpedanceController_original.py` 接口不同，单独改名不能补齐依赖。上表依据独立的 PD 增益实验，未使用该对比脚本重新生成。
-
-[建模基础](hw1曲凡舒23211162) · [运动学](曲凡舒23211162-实验一) · [轨迹规划](23211162-曲凡舒-实验2轨迹规划推导与仿真) · [动力学与控制](曲凡舒23211162实验三)
+`compare_pd_impedance.py` 引用的 `ImpedancePreset`、`build_presets` 等接口未随原版控制器提供。仅改文件名无法运行该入口。原版的目标与步进接口分别为 `set_target_ee_pos`、`step_impedance`。跨控制器比较还需要统一机械臂模型、初始位姿、参考输入和时间步长。
